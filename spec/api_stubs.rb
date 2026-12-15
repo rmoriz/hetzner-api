@@ -1,170 +1,98 @@
-require 'fakeweb'
+require 'webmock'
 
-@base_dir = File.dirname(__FILE__)
-
-def fixture(path)
-  file = File.expand_path(@base_dir + '/fixtures/' + @resource + '/' + path)
-  file
+def fixture_path(resource, path)
+  File.expand_path("fixtures/#{resource}/#{path}", __dir__)
 end
 
-def uri(path = nil, args = nil)
-  url = "https://#{API_USERNAME}:#{API_PASSWORD}@#{API_SERVER}/#{@resource}"
+def parse_fixture(resource, path)
+  raw = File.binread(fixture_path(resource, path))
+  head, body = raw.split(/\r?\n\r?\n/, 2)
+  lines = head.to_s.lines.map(&:chomp)
+  status = lines.shift.to_s.split(' ')[1].to_i
+  headers = {}
+  lines.each do |line|
+    key, value = line.split(':', 2)
+    headers[key.strip] = value.strip if value && !key.strip.empty?
+  end
+  { status: status, body: body.to_s, headers: headers }
+end
+
+def stub_api(method, resource, path, fixture, query = nil, fixture_resource = resource)
+  url = "https://#{API_SERVER}/#{resource}"
   url << "/#{path}" if path
-  url << args.to_s  if args
-  url
+  stub = WebMock.stub_request(method, url)
+  stub = stub.with(query: query) if query
+  stub.to_return(parse_fixture(fixture_resource, fixture))
 end
 
-@resource = 'reset'
+def register_api_stubs
+stub_api :get, 'reset', nil, 'get.raw'
+stub_api :get, 'reset', WORKING_IP, 'get_with_ip.raw'
+stub_api :get, 'reset', UNKOWN_IP, 'get_with_ip_unknown.raw'
+stub_api :get, 'reset', RESET_IP_NOT_AVAILABLE, 'get_with_ip_unavailable.raw'
+stub_api :post, 'reset', WORKING_IP, 'post_with_ip.raw', type: 'sw'
+stub_api :post, 'reset', WORKING_IP, 'post_with_ip_invalid_input.raw', type: 'foo'
+stub_api :post, 'reset', RESET_IP_MANUAL_ACTIVE, 'post_with_ip_manual_active.raw', type: 'sw'
+stub_api :post, 'reset', RESET_IP_NOT_AVAILABLE, 'post_with_ip_unavailable.raw', type: 'sw'
+stub_api :post, 'reset', UNKOWN_IP, 'post_with_ip_unknown.raw', type: 'sw'
 
-FakeWeb.register_uri :get,   uri,
-                     response: fixture('get.raw')
+stub_api :get, 'boot', WORKING_IP, 'get_with_ip.raw'
+stub_api :post, 'boot', "#{WORKING_IP}/rescue", 'rescue/post.raw', arch: '64', os: 'linux'
+stub_api :delete, 'boot', "#{WORKING_IP}/rescue", 'rescue/delete.raw'
+stub_api :get, 'boot', "#{WORKING_IP}/vnc", 'vnc/get.raw'
+stub_api :post, 'boot', "#{WORKING_IP}/vnc", 'vnc/post.raw',
+         arch: '32', lang: 'en_US', dist: 'Fedora-13'
+stub_api :delete, 'boot', "#{WORKING_IP}/vnc", 'vnc/delete.raw'
+stub_api :get, 'boot', "#{WORKING_IP}/plesk", 'plesk/get.raw'
+stub_api :post, 'boot', "#{WORKING_IP}/plesk", 'plesk/post.raw',
+         arch: '32', lang: 'en_US', dist: 'Fedora-13',
+         hostname: 'dr-gerner-aus-gzsz.confixx.de'
+stub_api :delete, 'boot', "#{WORKING_IP}/plesk", 'plesk/delete.raw'
+stub_api :get, 'boot', "#{WORKING_IP}/linux", 'linux/get.raw'
+stub_api :post, 'boot', "#{WORKING_IP}/linux", 'linux/post.raw',
+         dist: 'CentOS 6.3 minimal', lang: 'en', arch: '64'
+stub_api :delete, 'boot', "#{WORKING_IP}/linux", 'linux/delete.raw'
 
-FakeWeb.register_uri :get,   uri(WORKING_IP.to_s),
-                     response: fixture('get_with_ip.raw')
+stub_api :get, 'wol', WORKING_IP, 'get.raw'
+stub_api :post, 'wol', WORKING_IP, 'post.raw'
 
-FakeWeb.register_uri :get,   uri(UNKOWN_IP.to_s),
-                     response: fixture('get_with_ip_unknown.raw')
+stub_api :get, 'rdns', WORKING_IP, 'get_with_ip.raw'
+stub_api :post, 'rdns', WORKING_IP, 'post_with_ip.raw', ptr: 'testen.de'
+stub_api :delete, 'rdns', WORKING_IP, 'delete_with_ip.raw'
 
-FakeWeb.register_uri :get,   uri(RESET_IP_NOT_AVAILABLE.to_s),
-                     response: fixture('get_with_ip_unavailable.raw')
+stub_api :get, 'ip', nil, 'get.raw'
+stub_api :get, 'ip', nil, 'get_with_server_ip.raw', server_ip: WORKING_IP
+stub_api :get, 'ip', WORKING_IP, 'get_with_ip.raw'
+stub_api :post, 'ip', WORKING_IP, 'post_activate_with_data.raw',
+         traffic_warnings: 'true', traffic_monthly: TRAFFIC_LIMIT_IN_GIGABYTE
+stub_api :post, 'ip', WORKING_IP, 'post_deactivate_with_data.raw',
+         traffic_warnings: 'false'
 
-FakeWeb.register_uri :post,  uri("#{WORKING_IP}?type=sw"),
-                     response: fixture('post_with_ip.raw')
+stub_api :get, 'subnet', nil, 'get.raw'
+stub_api :get, 'subnet', nil, 'get_with_server_ip.raw', server_ip: WORKING_IP
+stub_api :get, 'subnet', WORKING_SUBNET_IP, 'get_with_subnet_ip.raw'
+stub_api :post, 'subnet', WORKING_SUBNET_IP, 'post_activate_with_data.raw',
+         { traffic_warnings: 'true', traffic_monthly: TRAFFIC_LIMIT_IN_GIGABYTE }, 'ip'
+stub_api :post, 'subnet', WORKING_SUBNET_IP, 'post_deactivate_with_data.raw',
+         { traffic_warnings: 'false' }, 'ip'
 
-FakeWeb.register_uri :post,  uri("#{WORKING_IP}?type=foo"),
-                     response: fixture('post_with_ip_invalid_input.raw')
+stub_api :get, 'server', nil, 'get.raw'
+stub_api :get, 'server', WORKING_IP, 'get_with_server_ip.raw'
+stub_api :post, 'server', WORKING_IP, 'post_with_server_name.raw',
+         server_name: 'krautchan100'
 
-FakeWeb.register_uri :post,  uri("#{RESET_IP_MANUAL_ACTIVE}?type=sw"),
-                     response: fixture('post_with_ip_manual_active.raw')
+stub_api :post, 'traffic', nil, 'post_with_one_ip_and_one_subnet_day.raw',
+         ip: [WORKING_IP], subnet: [WORKING_SUBNET_IP],
+         from: '2010-10-10T01', to: '2010-10-10T10', type: 'day'
+stub_api :post, 'traffic', nil, 'post_with_two_ips_and_no_subnet_month.raw',
+         ip: [WORKING_IP, WORKING_IP_2], subnet: [''],
+         from: '2010-09-01', to: '2010-10-01', type: 'month'
+stub_api :post, 'traffic', nil, 'post_with_two_subnets_and_no_ip_year.raw',
+         ip: [''], subnet: [WORKING_SUBNET_IP, WORKING_SUBNET_IP_2],
+         from: '2010-01', to: '2010-10', type: 'year'
 
-FakeWeb.register_uri :post,  uri("#{RESET_IP_NOT_AVAILABLE}?type=sw"),
-                     response: fixture('post_with_ip_unavailable.raw')
-
-FakeWeb.register_uri :post,  uri("#{UNKOWN_IP}?type=sw"),
-                     response: fixture('post_with_ip_unknown.raw')
-
-@resource = 'boot'
-
-FakeWeb.register_uri :get,    uri(WORKING_IP.to_s),
-                     response: fixture('get_with_ip.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}/rescue?arch=64&os=linux"),
-                     response: fixture('rescue/post.raw')
-
-FakeWeb.register_uri :delete, uri("#{WORKING_IP}/rescue"),
-                     response: fixture('rescue/delete.raw')
-
-FakeWeb.register_uri :get,    uri("#{WORKING_IP}/vnc"),
-                     response: fixture('vnc/get.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}/vnc?arch=32&lang=en_US&dist=Fedora-13"),
-                     response: fixture('vnc/post.raw')
-
-FakeWeb.register_uri :delete, uri("#{WORKING_IP}/vnc"),
-                     response: fixture('vnc/delete.raw')
-
-FakeWeb.register_uri :get,    uri("#{WORKING_IP}/plesk"),
-                     response: fixture('plesk/get.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}/plesk?arch=32&lang=en_US&dist=Fedora-13&hostname=dr-gerner-aus-gzsz.confixx.de"),
-                     response: fixture('plesk/post.raw') # perl2exe insider
-
-FakeWeb.register_uri :delete, uri("#{WORKING_IP}/plesk"),
-                     response: fixture('plesk/delete.raw')
-
-FakeWeb.register_uri :get,    uri("#{WORKING_IP}/linux"),
-                     response: fixture('linux/get.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}/linux?dist=CentOS%206.3%20minimal&lang=en&arch=64"),
-                     response: fixture('linux/post.raw')
-
-FakeWeb.register_uri :delete, uri("#{WORKING_IP}/linux"),
-                     response: fixture('linux/delete.raw')
-
-@resource = 'wol'
-
-FakeWeb.register_uri :get,    uri(WORKING_IP.to_s),
-                     response: fixture('get.raw')
-
-FakeWeb.register_uri :post,   uri(WORKING_IP.to_s),
-                     response: fixture('post.raw')
-
-@resource = 'rdns'
-
-FakeWeb.register_uri :get,    uri(WORKING_IP.to_s),
-                     response: fixture('get_with_ip.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}?ptr=testen.de"),
-                     response: fixture('post_with_ip.raw')
-
-FakeWeb.register_uri :delete, uri(WORKING_IP.to_s),
-                     response: fixture('delete_with_ip.raw')
-
-@resource = 'ip'
-
-FakeWeb.register_uri :get,    uri,
-                     response: fixture('get.raw')
-
-FakeWeb.register_uri :get,    uri(nil, "?server_ip=#{WORKING_IP}"),
-                     response: fixture('get_with_server_ip.raw')
-
-FakeWeb.register_uri :get,    uri(WORKING_IP.to_s),
-                     response: fixture('get_with_ip.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}?traffic_warnings=true&traffic_monthly=2342"),
-                     response: fixture('post_activate_with_data.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}?traffic_warnings=false"),
-                     response: fixture('post_deactivate_with_data.raw')
-
-@resource = 'subnet'
-
-FakeWeb.register_uri :get,    uri,
-                     response: fixture('get.raw')
-
-FakeWeb.register_uri :get,    uri(nil, "?server_ip=#{WORKING_IP}"),
-                     response: fixture('get_with_server_ip.raw')
-
-FakeWeb.register_uri :get,    uri(WORKING_SUBNET_IP.to_s),
-                     response: fixture('get_with_subnet_ip.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_SUBNET_IP}?traffic_warnings=true&traffic_monthly=2342"),
-                     response: fixture('post_activate_with_data.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_SUBNET_IP}?traffic_warnings=false"),
-                     response: fixture('post_deactivate_with_data.raw')
-
-@resource = 'server'
-
-FakeWeb.register_uri :get,    uri,
-                     response: fixture('get.raw')
-
-FakeWeb.register_uri :get,    uri(WORKING_IP.to_s),
-                     response: fixture('get_with_server_ip.raw')
-
-FakeWeb.register_uri :post,   uri("#{WORKING_IP}?server_name=krautchan100"),
-                     response: fixture('post_with_server_name.raw')
-
-@resource = 'traffic'
-
-FakeWeb.register_uri :post,   uri(nil, "?ip[]=#{WORKING_IP}&subnet[]=#{WORKING_SUBNET_IP}&from=2010-10-10T01&to=2010-10-10T10&type=day"),
-                     response: fixture('post_with_one_ip_and_one_subnet_day.raw')
-
-FakeWeb.register_uri :post,   uri(nil, "?ip[]=#{WORKING_IP}&ip[]=#{WORKING_IP_2}&subnet[]=&from=2010-09-01&to=2010-10-01&type=month"),
-                     response: fixture('post_with_two_ips_and_no_subnet_month.raw')
-
-FakeWeb.register_uri :post,   uri(nil, "?ip[]=&subnet[]=#{WORKING_SUBNET_IP}&subnet[]=#{WORKING_SUBNET_IP_2}&from=2010-01&to=2010-10&type=year"),
-                     response: fixture('post_with_two_subnets_and_no_ip_year.raw')
-
-@resource = 'failover'
-
-FakeWeb.register_uri :get,    uri,
-                     response: fixture('get.raw')
-
-FakeWeb.register_uri :get,    uri(FAILOVER_IP.to_s),
-                     response: fixture('get_with_failover_ip.raw')
-
-FakeWeb.register_uri :post,    uri("#{FAILOVER_IP}?active_server_ip=#{WORKING_IP_2}"),
-                     response: fixture('post_with_active_server_ip.raw')
-
-# pp FakeWeb::Registry.instance.uri_map
+stub_api :get, 'failover', nil, 'get.raw'
+stub_api :get, 'failover', FAILOVER_IP, 'get_with_failover_ip.raw'
+stub_api :post, 'failover', FAILOVER_IP, 'post_with_active_server_ip.raw',
+         active_server_ip: WORKING_IP_2
+end

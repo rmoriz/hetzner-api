@@ -9,26 +9,26 @@ describe "Reset" do
 
     it "should list available reset options for all servers" do
       result = @h.reset?
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_at_least(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to be >= 1
     end
 
     it "should list available reset options for a specific IP" do
       result = @h.reset? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_key('reset')
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response).to have_key('reset')
     end
 
     it "should fail when IP is unknown" do
       result = @h.reset? UNKOWN_IP
-      result.response.should be_an_instance_of Net::HTTPNotFound 
-      result.parsed_response.should have_JSON_error_code :SERVER_NOT_FOUND
+      expect(result.response).to be_an_instance_of(Net::HTTPNotFound)
+      expect(result.parsed_response).to have_JSON_error_code(:SERVER_NOT_FOUND)
     end
 
     it "should fail when IP has no reset option" do
       result = @h.reset? RESET_IP_NOT_AVAILABLE
-      result.response.should be_an_instance_of Net::HTTPNotFound 
-      result.parsed_response.should have_JSON_error_code :RESET_NOT_AVAILABLE
+      expect(result.response).to be_an_instance_of(Net::HTTPNotFound)
+      expect(result.parsed_response).to have_JSON_error_code(:RESET_NOT_AVAILABLE)
     end
   end
 
@@ -39,31 +39,31 @@ describe "Reset" do
 
     it "should reset the specific IP" do
       result = @h.reset! WORKING_IP, :sw
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
 
     it "should fail for the specific IP if input is invalid" do
       result = @h.reset! WORKING_IP, :foo
-      result.response.should be_an_instance_of Net::HTTPBadRequest
-      result.parsed_response.should have_JSON_error_code :INVALID_INPUT 
+      expect(result.response).to be_an_instance_of(Net::HTTPBadRequest)
+      expect(result.parsed_response).to have_JSON_error_code(:INVALID_INPUT)
     end
 
     it "should fail for the specific IP if a manual reset is active" do
       result = @h.reset! RESET_IP_MANUAL_ACTIVE, :sw
-      result.response.should be_an_instance_of Net::HTTPConflict
-      result.parsed_response.should have_JSON_error_code :RESET_MANUAL_ACTIVE
+      expect(result.response).to be_an_instance_of(Net::HTTPConflict)
+      expect(result.parsed_response).to have_JSON_error_code(:RESET_MANUAL_ACTIVE)
     end
 
     it "should fail for the specific IP if reset is unavailable" do
       result = @h.reset! RESET_IP_NOT_AVAILABLE, :sw
-      result.response.should be_an_instance_of Net::HTTPNotFound
-      result.parsed_response.should have_JSON_error_code :RESET_NOT_AVAILABLE
+      expect(result.response).to be_an_instance_of(Net::HTTPNotFound)
+      expect(result.parsed_response).to have_JSON_error_code(:RESET_NOT_AVAILABLE)
     end
 
     it "should fail for the specific IP if IP is unknown" do
       result = @h.reset! UNKOWN_IP, :sw
-      result.response.should be_an_instance_of Net::HTTPNotFound
-      result.parsed_response.should have_JSON_error_code :SERVER_NOT_FOUND
+      expect(result.response).to be_an_instance_of(Net::HTTPNotFound)
+      expect(result.parsed_response).to have_JSON_error_code(:SERVER_NOT_FOUND)
     end
   end
 end
@@ -76,7 +76,7 @@ describe "Boot" do
 
     it "should display the boot configuration" do
       result = @h.boot? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
   end
 
@@ -87,17 +87,17 @@ describe "Boot" do
 
     it "should be able to query the boot options" do
       result = @hetzner_api.boot_linux? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
 
     it "should be able to activate the installation" do
       result = @hetzner_api.boot_linux! WORKING_IP, "CentOS 6.3 minimal", "64", "en"
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
 
     it "should be able to deactivate the installation" do
       result = @hetzner_api.disable_boot_linux! WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
   end
 
@@ -108,7 +108,7 @@ describe "Boot" do
 
     it "should be able to activate" do
       result = @h.enable_rescue! WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
 
       # {"rescue"=>{"arch"=>64, "os"=>"linux", "server_ip"=>WORKING_IP, "password"=>"h9JbXPz8", "active"=>true}} 
       #result['rescue']['arch'].should == 64
@@ -118,7 +118,7 @@ describe "Boot" do
 
     it "should be able to deactivate" do
       result = @h.disable_rescue! WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
     end
   end
 end
@@ -130,21 +130,21 @@ describe "Rdns" do
 
   it "should query the current rdns status" do
     result = @h.rdns? WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['rdns']['ip'].should  == WORKING_IP
-    result['rdns']['ptr'].should == TEST_PTR
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['rdns']['ip']).to eq(WORKING_IP)
+    expect(result['rdns']['ptr']).to eq(TEST_PTR)
   end
 
   it "should be able to set a new ptr" do
     result = @h.rdns! WORKING_IP, TEST_PTR
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['rdns']['ip'].should  == WORKING_IP
-    result['rdns']['ptr'].should == TEST_PTR
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['rdns']['ip']).to eq(WORKING_IP)
+    expect(result['rdns']['ptr']).to eq(TEST_PTR)
   end
   
   it "should be able to remove a new ptr" do
     result = @h.delete_rdns! WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
   end
 end
 
@@ -155,26 +155,26 @@ describe "VNC" do
 
   it "should be able to query vnc boot status" do
     result = @h.boot_vnc? WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['vnc']['server_ip'].should == WORKING_IP
-    result['vnc']['active'].should be_false
-    result['vnc']['password'].should be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['vnc']['server_ip']).to eq(WORKING_IP)
+    expect(result['vnc']['active']).to be false
+    expect(result['vnc']['password']).to be_nil
   end
 
   it "should be able to set vnc boot status" do
     result = @h.boot_vnc! WORKING_IP, 'Fedora-13', '32', 'en_US'
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['vnc']['server_ip'].should == WORKING_IP
-    result['vnc']['active'].should be_true
-    result['vnc']['password'].should_not be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['vnc']['server_ip']).to eq(WORKING_IP)
+    expect(result['vnc']['active']).to be true
+    expect(result['vnc']['password']).not_to be_nil
   end
 
   it "should be able to disable vnc boot status" do
     result = @h.disable_boot_vnc! WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['vnc']['server_ip'].should == WORKING_IP
-    result['vnc']['active'].should be_false
-    result['vnc']['password'].should be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['vnc']['server_ip']).to eq(WORKING_IP)
+    expect(result['vnc']['active']).to be false
+    expect(result['vnc']['password']).to be_nil
   end
 end
 
@@ -185,14 +185,14 @@ describe "WOL" do
 
   it "should be able to query WOL status" do
     result = @h.wol? WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['wol']['server_ip'].should == WORKING_IP
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['wol']['server_ip']).to eq(WORKING_IP)
   end
 
   it "should be able to send a WOL notification" do
     result = @h.wol! WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['wol']['server_ip'].should == WORKING_IP
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['wol']['server_ip']).to eq(WORKING_IP)
   end
 end
 
@@ -204,20 +204,20 @@ describe 'IP' do
     
     it "should be able to display all IP addresses of the customer account" do
       result = @h.ips?
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_at_least(2).entries
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to be >= 2
     end
 
     it "should be able to display a IP address of the customer account" do
       result = @h.ip? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
     
     it "should be able to display all IP addresses for a given server IP address" do
       result = @h.ips_for_server? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(2).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(2)
     end
   end
 
@@ -228,14 +228,14 @@ describe 'IP' do
     
     it "should be able to activate and set traffic warning limits on a specific IP address" do
       result = @h.ip! WORKING_IP, :traffic_warnings => 'true', :traffic_monthly => TRAFFIC_LIMIT_IN_GIGABYTE
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
     
     it "should be able to deactivate traffic warnings for a specific IP address" do
       result = @h.ip! WORKING_IP, :traffic_warnings => 'false'
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
   end
 end
@@ -248,20 +248,20 @@ describe 'Subnet' do
     
     it "should be able to display all IP subnets of the customer account" do
       result = @h.subnets?
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_at_least(2).entries
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to be >= 2
     end
 
     it "should be able to display a IP subnet of the customer account" do
       result = @h.subnet? WORKING_SUBNET_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
 
     it "should be able to display all IP addresses for a given server IP address" do
       result = @h.subnets_for_server? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
   end
 
@@ -272,14 +272,14 @@ describe 'Subnet' do
 
     it "should be able to activate and set traffic warning limits on a specific IP address" do
       result = @h.ip! WORKING_IP, :traffic_warnings => 'true', :traffic_monthly => TRAFFIC_LIMIT_IN_GIGABYTE
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
 
     it "should be able to deactivate traffic warnings for a specific IP address" do
       result = @h.ip! WORKING_IP, :traffic_warnings => 'false'
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to eq(1)
     end
   end
 end
@@ -292,21 +292,21 @@ describe "Server" do
   describe "information" do
     it "should be able to display all servers of the customer account" do
       result = @h.servers?
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_at_least(2).entries
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to be >= 2
     end
 
     it "should be able to display a specific server by its IP address" do
       result = @h.server? WORKING_IP
-      result.response.should be_an_instance_of Net::HTTPOK
-      result.parsed_response.should have_at_least(1).entry
+      expect(result.response).to be_an_instance_of(Net::HTTPOK)
+      expect(result.parsed_response.size).to be >= 1
     end
   end
 
   it "should be able to set a server_name" do
     result = @h.server! WORKING_IP, :server_name => 'krautchan100'
-    result.response.should be_an_instance_of Net::HTTPOK
-    result.parsed_response.should have_at_least(1).entry
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result.parsed_response.size).to be >= 1
     result.parsed_response['server_name'] == 'krautchan100'
   end
 end
@@ -318,26 +318,26 @@ describe "Plesk" do
 
   it "should be able to query plesk boot option status" do
     result = @h.boot_plesk? WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['plesk']['server_ip'].should == WORKING_IP
-    result['plesk']['active'].should be_false
-    result['plesk']['password'].should be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['plesk']['server_ip']).to eq(WORKING_IP)
+    expect(result['plesk']['active']).to be false
+    expect(result['plesk']['password']).to be_nil
   end
 
   it "should be able to activate plesk boot option" do
     result = @h.boot_plesk! WORKING_IP, 'Fedora-13', '32', 'en_US', 'dr-gerner-aus-gzsz.confixx.de'
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['plesk']['server_ip'].should == WORKING_IP
-    result['plesk']['active'].should be_true
-    result['plesk']['password'].should_not be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['plesk']['server_ip']).to eq(WORKING_IP)
+    expect(result['plesk']['active']).to be true
+    expect(result['plesk']['password']).not_to be_nil
   end
 
   it "should be able to disable plesk boot option" do
     result = @h.disable_boot_plesk! WORKING_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['plesk']['server_ip'].should == WORKING_IP
-    result['plesk']['active'].should be_false
-    result['plesk']['password'].should be_nil
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['plesk']['server_ip']).to eq(WORKING_IP)
+    expect(result['plesk']['active']).to be false
+    expect(result['plesk']['password']).to be_nil
   end
 end
 
@@ -348,34 +348,34 @@ describe "Failover" do
   
   it "should be able to query the status of all failover IPs" do
     result = @h.failover?
-    result.response.should be_an_instance_of Net::HTTPOK
-    result.parsed_response.should have(2).entries
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result.parsed_response.size).to eq(2)
     
     # default in mode
-    result[0]['failover']['ip'].should               == FAILOVER_IP
-    result[0]['failover']['active_server_ip'].should == FAILOVER_IP
+    expect(result[0]['failover']['ip']).to eq(FAILOVER_IP)
+    expect(result[0]['failover']['active_server_ip']).to eq(FAILOVER_IP)
     
     # currently re-routed
-    result[1]['failover']['ip'].should == FAILOVER_IP_2
-    result[1]['failover']['active_server_ip'].should == FAILOVER_IP
+    expect(result[1]['failover']['ip']).to eq(FAILOVER_IP_2)
+    expect(result[1]['failover']['active_server_ip']).to eq(FAILOVER_IP)
   end
   
   it "should be able to query the status of a single failover IP" do
     result = @h.failover? FAILOVER_IP
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['failover']['ip'].should               == FAILOVER_IP
-    result['failover']['netmask'].should          == '255.255.255.255' 
-    result['failover']['server_ip'].should        == FAILOVER_IP
-    result['failover']['active_server_ip'].should == WORKING_IP
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['failover']['ip']).to eq(FAILOVER_IP)
+    expect(result['failover']['netmask']).to eq('255.255.255.255')
+    expect(result['failover']['server_ip']).to eq(FAILOVER_IP)
+    expect(result['failover']['active_server_ip']).to eq(WORKING_IP)
   end
   
   it "should be able to set the status of a single failover IP" do
     result = @h.failover! FAILOVER_IP, WORKING_IP_2
-    result.response.should be_an_instance_of Net::HTTPOK
-    result['failover']['ip'].should               == FAILOVER_IP
-    result['failover']['netmask'].should          == '255.255.255.255' 
-    result['failover']['server_ip'].should        == FAILOVER_IP
-    result['failover']['active_server_ip'].should == WORKING_IP_2
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
+    expect(result['failover']['ip']).to eq(FAILOVER_IP)
+    expect(result['failover']['netmask']).to eq('255.255.255.255')
+    expect(result['failover']['server_ip']).to eq(FAILOVER_IP)
+    expect(result['failover']['active_server_ip']).to eq(WORKING_IP_2)
   end
 end
 
@@ -396,7 +396,7 @@ describe "Traffic" do
 
     result = @h.traffic? options
 
-    result.response.should be_an_instance_of Net::HTTPOK
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
   end
 
   it "should display the traffic for serveral IP addresse and no subnet" do
@@ -410,7 +410,7 @@ describe "Traffic" do
 
     result = @h.traffic? options
 
-    result.response.should be_an_instance_of Net::HTTPOK
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
   end
 
   it "should display the traffic for subnets and no ip address" do
@@ -424,6 +424,6 @@ describe "Traffic" do
 
     result = @h.traffic? options
 
-    result.response.should be_an_instance_of Net::HTTPOK
+    expect(result.response).to be_an_instance_of(Net::HTTPOK)
   end
 end

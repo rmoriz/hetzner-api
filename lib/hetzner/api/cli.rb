@@ -54,7 +54,7 @@ module Hetzner
         when 'pp'
           pp result.parsed_response
         when 'xml'
-          puts XmlSimple.xml_out result.parsed_response, 'RootName' => 'result', 'AnonymousTag' => '' # dirty
+          puts XmlSimple.xml_out result.parsed_response, 'RootName' => 'result', 'AnonymousTag' => '', 'SuppressEmpty' => nil # dirty
         when 'json'
         else
           jj JSON.parse result.response.body

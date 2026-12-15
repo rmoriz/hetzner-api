@@ -1,3 +1,5 @@
+require 'date'
+
 module Hetzner
   class API
     module Traffic

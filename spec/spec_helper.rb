@@ -1,18 +1,21 @@
-require 'coveralls'
-Coveralls.wear!
+require 'simplecov'
+SimpleCov.start
 
-require "spec_constants"
-require "api_stubs"
+require 'webmock/rspec'
+require 'spec_constants'
+require 'api_stubs'
 
 RSpec.configure do |c|
-  c.before(:suite) do
-    FakeWeb.allow_net_connect = false
+  c.expect_with :rspec do |expectations|
+    expectations.syntax = [:expect, :should]
   end
-  c.after(:suite) do
-    FakeWeb.allow_net_connect = true
+  c.before(:suite) do
+    WebMock.disable_net_connect!
+  end
+  c.before(:each) do
+    register_api_stubs
   end
 end
-
 
 RSpec::Matchers.define :have_JSON_error_code do |expected|
   match do |actual|
