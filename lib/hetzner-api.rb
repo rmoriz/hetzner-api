@@ -60,5 +60,20 @@ module Hetzner
       options.merge!({:basic_auth => @auth})
       Hetzner::API.put path, options
     end
+
+    def encode_nested_params(params, prefix = nil)
+      params.each_with_object({}) do |(key, value), encoded|
+        full_key = prefix ? "#{prefix}[#{key}]" : key.to_s
+        if value.is_a?(Hash)
+          encoded.merge!(encode_nested_params(value, full_key))
+        elsif value.is_a?(Array) && value.any? { |item| item.is_a?(Hash) }
+          value.each_with_index do |item, index|
+            encoded.merge!(encode_nested_params(item, "#{full_key}[#{index}]"))
+          end
+        else
+          encoded[full_key] = value
+        end
+      end
+    end
   end
 end
