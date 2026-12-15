@@ -7,9 +7,14 @@ module Hetzner
           perform_get path
         end
 
-        def boot_linux!(ip, dist, arch, lang)
+        def boot_linux!(ip, dist, arch, lang, options = {})
           path = "/boot/#{ip}/linux"
-          perform_post path, :query => {:dist => dist, :arch => arch, :lang => lang }
+          query = options.merge(:dist => dist, :arch => arch, :lang => lang)
+          perform_post path, :query => query
+        end
+
+        def boot_linux_last?(ip)
+          perform_get "/boot/#{ip}/linux/last"
         end
 
         def disable_boot_linux!(ip)

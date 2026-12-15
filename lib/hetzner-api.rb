@@ -5,6 +5,7 @@ require 'hetzner/api/cli'
 
 require 'hetzner/api/failover'
 require 'hetzner/api/rdns'
+require 'hetzner/api/key'
 require 'hetzner/api/reset'
 require 'hetzner/api/wol'
 require 'hetzner/api/server'
@@ -27,6 +28,7 @@ module Hetzner
     include Boot
     include Failover
     include Rdns
+    include Key
     include Reset
     include WOL
     include Server
