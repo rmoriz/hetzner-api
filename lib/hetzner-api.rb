@@ -8,6 +8,8 @@ require 'hetzner/api/rdns'
 require 'hetzner/api/key'
 require 'hetzner/api/order'
 require 'hetzner/api/storage_box'
+require 'hetzner/api/firewall'
+require 'hetzner/api/vswitch'
 require 'hetzner/api/reset'
 require 'hetzner/api/wol'
 require 'hetzner/api/server'
@@ -33,6 +35,8 @@ module Hetzner
     include Key
     include Order
     include StorageBox
+    include Firewall
+    include VSwitch
     include Reset
     include WOL
     include Server
@@ -69,6 +73,8 @@ module Hetzner
 
     def encode_nested_params(params, prefix = nil)
       params.each_with_object({}) do |(key, value), encoded|
+        next if value.nil?
+
         full_key = prefix ? "#{prefix}[#{key}]" : key.to_s
         if value.is_a?(Hash)
           encoded.merge!(encode_nested_params(value, full_key))
