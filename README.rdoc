@@ -2,17 +2,27 @@
 
 = hetzner-api
 
-A HTTParty[http://httparty.rubyforge.org/] based wrapper for Hetzner.de's server management API.
+A HTTParty[http://httparty.rubyforge.org/] based wrapper for Hetzner.de's Robot server management API.
 
-see http://wiki.hetzner.de/index.php/Robot_Webservice/en for details.
+See https://robot.your-server.de/doc/webservice/en.html for details.
 
 {<img src="https://badge.fury.io/rb/hetzner-api.png" alt="Gem Version" />}[http://badge.fury.io/rb/hetzner-api]
+
+== Requirements
+
+* Ruby >= 3.3 (tested with Ruby 4.0)
+* Bundler for development
 
 == Installation
 
 <b>gem install hetzner-api</b>
 
 (you may want to use sudo for that.)
+
+For development:
+
+  bundle install
+  bundle exec rake test
 
 == Example
 
@@ -29,6 +39,32 @@ see http://wiki.hetzner.de/index.php/Robot_Webservice/en for details.
 <tt>h.wol! "111.111.111.222"</tt>
 
 <tt>h.rdns! "111.111.111.222", "web100.falkenstein.de.example.com"</tt>
+
+=== Additional Robot API resources
+
+The client exposes all currently documented Robot Webservice resource groups:
+
+* Server, IP, subnet, reset, failover, Wake-on-LAN, boot, rDNS, and traffic (existing methods retained)
+* Server/IP/subnet cancellations and separate MAC addresses
+* SSH keys: <tt>keys?</tt>, <tt>key?</tt>, <tt>add_key!</tt>, <tt>update_key!</tt>, <tt>delete_key!</tt>
+* Server ordering: <tt>order_server_products?</tt>, <tt>order_server!</tt>, <tt>server_orders?</tt>, <tt>order_server_market!</tt>, <tt>order_server_addon!</tt>, <tt>order_currency?</tt>
+* Storage Box: <tt>storage_boxes?</tt>, <tt>storage_box?</tt>, snapshots, snapshot plans, and subaccounts
+* Firewall: <tt>firewall?</tt>, <tt>update_firewall!</tt>, <tt>delete_firewall!</tt>, and firewall templates
+* vSwitch: <tt>vswitches?</tt>, <tt>vswitch?</tt>, <tt>create_vswitch!</tt>, and server membership
+
+Examples:
+
+<tt>h.cancel_server! 321, "2026-12-31", :cancellation_reason => "project ended"</tt>
+
+<tt>h.add_key! "laptop", "ssh-ed25519 AAAA..."</tt>
+
+<tt>h.update_firewall! 321, :status => "active", :rules => { :input => [{ :name => "SSH", :dst_port => "22", :action => "accept" }] }</tt>
+
+<tt>h.storage_boxes?</tt>
+
+<tt>h.vswitches?</tt>
+
+Legacy methods that the Robot docs mark as deprecated (for example traffic warning updates and Plesk boot support) remain available for backwards compatibility.
 
 == Continuous Integration
 

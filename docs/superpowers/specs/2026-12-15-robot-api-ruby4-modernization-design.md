@@ -71,8 +71,8 @@ scope with the user.
 - `hetzner-api.gemspec`:
   - runtime dependencies: modern `httparty`, `thor`, `json`,
     `xml-simple`;
-  - `required_ruby_version >= 3.1` (or the minimum supported by the
-    final dependency set), explicitly compatible with Ruby 4;
+  - `required_ruby_version >= 3.3` (the minimum supported by the final
+    dependency set), explicitly compatible with Ruby 4;
   - drop deprecated RubyForge/JRuby fields.
 - `Gemfile`:
   - development/test: modern `rake`, `rspec`, `webmock`, `simplecov`,
