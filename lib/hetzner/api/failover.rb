@@ -13,6 +13,11 @@ module Hetzner
         path = "/failover/#{failover_ip}"
         perform_post path, :query => { :active_server_ip => active_server_ip }
       end
+
+      # deletes the routing of a failover IP
+      def delete_failover!(failover_ip)
+        perform_delete "/failover/#{failover_ip}"
+      end
     end
   end
 end

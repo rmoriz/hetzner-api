@@ -1,6 +1,15 @@
 module Hetzner
   class API
     module Rdns
+      # lists all reverse DNS entries, optionally filtered by server IP
+      def rdns_list?(server_ip = nil)
+        if server_ip
+          perform_get "/rdns", :query => { :server_ip => server_ip }
+        else
+          perform_get "/rdns"
+        end
+      end
+
       # queries the reverse mapping status of one IP address
       def rdns?(ip)
         path = "/rdns/#{ip}"

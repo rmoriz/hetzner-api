@@ -22,6 +22,37 @@ module Hetzner
         path = "/ip/#{ip}"
         perform_post path, :query => options
       end
+
+      # query a separate MAC address for an IP
+      def ip_mac?(ip)
+        perform_get "/ip/#{ip}/mac"
+      end
+
+      # create a separate MAC address for an IP
+      def set_ip_mac!(ip)
+        perform_put "/ip/#{ip}/mac"
+      end
+
+      # delete a separate MAC address for an IP
+      def delete_ip_mac!(ip)
+        perform_delete "/ip/#{ip}/mac"
+      end
+
+      # query cancellation data for an IP
+      def ip_cancellation?(ip)
+        perform_get "/ip/#{ip}/cancellation"
+      end
+
+      # cancel an IP address
+      def cancel_ip!(ip, cancellation_date)
+        perform_post "/ip/#{ip}/cancellation",
+                     :query => { :cancellation_date => cancellation_date }
+      end
+
+      # withdraw an IP cancellation
+      def withdraw_ip_cancellation!(ip)
+        perform_delete "/ip/#{ip}/cancellation"
+      end
       
       private
       
