@@ -7,6 +7,7 @@ require 'hetzner/api/failover'
 require 'hetzner/api/rdns'
 require 'hetzner/api/key'
 require 'hetzner/api/order'
+require 'hetzner/api/storage_box'
 require 'hetzner/api/reset'
 require 'hetzner/api/wol'
 require 'hetzner/api/server'
@@ -31,6 +32,7 @@ module Hetzner
     include Rdns
     include Key
     include Order
+    include StorageBox
     include Reset
     include WOL
     include Server
